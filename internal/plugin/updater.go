@@ -6,12 +6,13 @@
 package plugin
 
 import (
+	"bytes"
+	"encoding/xml"
 	"fmt"
+	"io"
 	"os"
-	"regexp"
+	"strings"
 )
-
-var versionPattern = regexp.MustCompile(`(?s)(<Version>)[^<]*(</Version>)`)
 
 // Updater updates .csproj and .nuspec versions.
 type Updater struct{}
@@ -47,10 +48,61 @@ func (u *Updater) prepare(path, version string) (string, string, error) {
 	if err != nil {
 		return "", "", fmt.Errorf("read %s: %w", path, err)
 	}
-	if !versionPattern.Match(data) {
+	decoder := xml.NewDecoder(bytes.NewReader(data))
+	var stack []string
+	var starts []int
+	var selfClosing []bool
+	type edit struct{ start, end int }
+	var edits []edit
+	for {
+		start := int(decoder.InputOffset())
+		token, err := decoder.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return "", "", fmt.Errorf("parse %s: %w", path, err)
+		}
+		switch token := token.(type) {
+		case xml.StartElement:
+			stack = append(stack, token.Name.Local)
+			starts = append(starts, int(decoder.InputOffset()))
+			selfClosing = append(selfClosing, bytes.HasSuffix(bytes.TrimSpace(data[start:int(decoder.InputOffset())]), []byte("/>")))
+		case xml.EndElement:
+			elementPath := strings.Join(stack, "/")
+			if elementPath == "Project/Version" || elementPath == "Project/PropertyGroup/Version" || elementPath == "package/metadata/version" {
+				begin := starts[len(starts)-1]
+				if start < begin || selfClosing[len(selfClosing)-1] {
+					return "", "", fmt.Errorf("empty version element in %s", path)
+				}
+				raw := string(data[begin:start])
+				if strings.Contains(raw, "<") {
+					return "", "", fmt.Errorf("complex version element in %s", path)
+				}
+				left := len(raw) - len(strings.TrimLeft(raw, " \t\r\n"))
+				right := len(strings.TrimRight(raw, " \t\r\n"))
+				if right < left {
+					return "", "", fmt.Errorf("empty version element in %s", path)
+				}
+				edits = append(edits, edit{begin + left, begin + right})
+			}
+			stack = stack[:len(stack)-1]
+			starts = starts[:len(starts)-1]
+			selfClosing = selfClosing[:len(selfClosing)-1]
+		}
+	}
+	if len(edits) == 0 {
 		return "", "", fmt.Errorf("version element not found in %s", path)
 	}
+	var escaped bytes.Buffer
+	if err := xml.EscapeText(&escaped, []byte(version)); err != nil {
+		return "", "", fmt.Errorf("encode version: %w", err)
+	}
 	before := string(data)
-	updated := versionPattern.ReplaceAllString(before, `${1}`+version+`${2}`)
+	updated := before
+	for i := len(edits) - 1; i >= 0; i-- {
+		e := edits[i]
+		updated = updated[:e.start] + escaped.String() + updated[e.end:]
+	}
 	return before, updated, nil
 }
