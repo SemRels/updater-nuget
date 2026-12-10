@@ -102,3 +102,25 @@ func TestUpdaterMissingVersion(t *testing.T) {
 		t.Fatalf("expected version error, got %v", err)
 	}
 }
+
+func TestProjectAndNuspecVersions(t *testing.T) {
+	tests := []struct{ file, input, want string }{
+		{"demo.csproj", `<Project><PropertyGroup><Version>1.0</Version></PropertyGroup><ItemGroup><PackageReference Include="other"><Version>3.0</Version></PackageReference></ItemGroup></Project>`, `<Project><PropertyGroup><Version>2.0</Version></PropertyGroup><ItemGroup><PackageReference Include="other"><Version>3.0</Version></PackageReference></ItemGroup></Project>`},
+		{"demo.nuspec", `<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"><metadata><version>1.0</version><dependencies><group><dependency id="other" version="3.0" /></group></dependencies></metadata></package>`, `<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"><metadata><version>2.0</version><dependencies><group><dependency id="other" version="3.0" /></group></dependencies></metadata></package>`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.file, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), tc.file)
+			if err := os.WriteFile(path, []byte(tc.input), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := NewUpdater().Update(path, "2.0"); err != nil {
+				t.Fatal(err)
+			}
+			data, err := os.ReadFile(path)
+			if err != nil || string(data) != tc.want {
+				t.Fatalf("got %s, err %v", data, err)
+			}
+		})
+	}
+}

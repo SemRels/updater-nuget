@@ -43,7 +43,6 @@ plugins:
     phase: pre-tag
     args:
       file: "src/MyApp/MyApp.csproj"
-      property: "Version"
 ```
 
 ## Options
@@ -52,8 +51,7 @@ Every option can be set as an entry under `args` in `.semrel.yaml`. semrel passe
 
 | Argument | Environment variable | Required | Description | Default |
 | --- | --- | --- | --- | --- |
-| `file` | `SEMREL_PLUGIN_FILE` | Optional | Path or glob that resolves to the `.csproj` file to update. | *.csproj |
-| `property` | `SEMREL_PLUGIN_PROPERTY` | Optional | XML property name that stores the package version. | Version |
+| `file` | `SEMREL_PLUGIN_FILE` | Optional | Path to the project file or `.nuspec` file to update. | project.csproj |
 
 ## `SEMREL_*` release context used
 
@@ -65,7 +63,7 @@ Every option can be set as an entry under `args` in `.semrel.yaml`. semrel passe
 
 ## Example behavior
 
-The plugin updates the configured XML property in the selected project file to the next version.
+The plugin updates `<Version>` in a project's `<PropertyGroup>` (or directly under `<Project>`), or `<version>` in `.nuspec` metadata. Dependency versions are left unchanged.
 
 ## License
 
