@@ -18,6 +18,14 @@ as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your
 
 ## Installation
 
+```sh
+semrel plugin install @semrel/updater-nuget
+```
+
+This installs the binary from the registry and records its checksums in
+`.semrel.lock`. See the [plugin documentation] for configuration, prerequisites,
+and dry-run behavior.
+
 ### Binary
 
 ```bash
@@ -81,3 +89,5 @@ are left unchanged.
 ## License
 
 Apache-2.0
+
+[plugin documentation]: https://www.semrel.io/plugins/updaters/updater-nuget/
