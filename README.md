@@ -102,7 +102,7 @@ semrel plugin call updater-nuget --phase pre-tag --version 1.2.3 --dry-run
 
 The plugin speaks only the semrel gRPC plugin protocol ([ADR-001]) and serves
 `FilesUpdaterPlugin.UpdateFiles` and `MetadataPlugin.GetInfo`. It requires a
-semrel core with gRPC plugin support ([SemRels/semrel#432]); the legacy
+semrel 0.33.0 or later; the legacy
 environment-variable/stdout/exit-code protocol is no longer supported.
 `SEMREL_PLUGIN_*` environment variables remain a valid source of plugin
 settings.
@@ -113,4 +113,3 @@ Apache-2.0
 
 [plugin documentation]: https://www.semrel.io/plugins/updaters/updater-nuget/
 [ADR-001]: https://github.com/SemRels/semrel-api#plugin-protocol-adr-001
-[SemRels/semrel#432]: https://github.com/SemRels/semrel/pull/432
